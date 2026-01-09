@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Turbo Arrow IV">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/color/120/airplane-mode-on--v1.png">
+    
+    <title>Piper Turbo Arrow IV v31.0</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f7;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-text-size-adjust: 100%;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            flex: 1;
+        }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 5px; font-size: 2em; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 20px; font-size: 0.9em; border-bottom: 2px solid #3498db; padding-bottom: 15px; }
+
+        /* INPUT STYLES */
+        input:not([readonly]), select:not([readonly]) {
+            background-color: #fff;
+            border: 1px solid #3498db;
+            color: #2980b9;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        input:not([readonly]):focus, select:not([readonly]):focus {
+            background-color: #f0f8ff;
+            border-color: #1abc9c;
+            outline: none;
+            box-shadow: 0 0 8px rgba(52, 152, 219, 0.4);
+        }
+        .valid-data { background-color: #d4edda !important; border: 1px solid #28a745 !important; color: #155724 !important; }
+        .missing-alert { animation: flash-missing 1.5s infinite ease-in-out; color: #c0392b !important; }
+        @keyframes flash-missing { 0% { border-color: #c0392b; } 50% { border-color: #e74c3c; } 100% { border-color: #c0392b; } }
+        input[readonly], select[disabled] { background-color: #e9ecef; border: 1px solid #ced4da; color: #495057; cursor: not-allowed; font-weight: normal; }
+
+        .unit-toggle { display: flex; justify-content: center; margin-bottom: 20px; background: #ecf0f1; padding: 5px; border-radius: 8px; width: fit-content; margin-left: auto; margin-right: auto; }
+        .unit-btn { padding: 8px 20px; border: none; cursor: pointer; border-radius: 6px; font-weight: bold; transition: 0.3s; background: transparent; color: #7f8c8d; }
+        .unit-btn.active { background: #3498db; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        /* Weather Box */
+        .weather-box { background: #eaf2f8; border: 1px solid #d6eaf8; border-radius: 8px; padding: 15px; margin-bottom: 25px; display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .weather-input { flex: 1; min-width: 150px; }
+        .weather-input label { display: block; margin-bottom: 5px; font-size: 0.85em; font-weight: bold; color: #2980b9; }
+        .weather-input input, .weather-input select { width: 100%; padding: 8px; border-radius: 4px; text-transform: uppercase; font-weight: bold; }
+        
+        .btn-group { display: flex; gap: 10px; width: 100%; margin-top: 10px; }
+        .fetch-btn { background-color: #2980b9; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; flex: 2; }
+        .fetch-btn:hover { background-color: #1abc9c; }
+        
+        .save-btn { background-color: #95a5a6; color: white; border: none; padding: 10px; border-radius: 4px; cursor: not-allowed; font-weight: bold; flex: 1; transition: 0.3s; }
+        .save-btn.active { background-color: #27ae60; cursor: pointer; box-shadow: 0 2px 5px rgba(39, 174, 96, 0.4); }
+        .save-btn.active:hover { background-color: #2ecc71; }
+
+        .reset-btn { background-color: #c0392b; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; flex: 1; }
+        .reset-btn:hover { background-color: #e74c3c; }
+
+        .metar-raw { width: 100%; font-family: monospace; font-size: 0.85em; color: #555; background: #fff; padding: 8px; border-radius: 4px; border: 1px solid #eee; margin-top: 10px; min-height: 20px; }
+        .apt-name-display { width: 100%; font-size: 0.9em; color: #16a085; font-weight: bold; margin-top: 5px; }
+        .db-status { width: 100%; font-size: 0.75em; color: #7f8c8d; text-align: right; margin-top: 5px; font-style: italic; }
+
+        /* Grid */
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media (max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .card-header { font-size: 1.2em; color: #2c3e50; margin-bottom: 15px; border-left: 4px solid #3498db; padding-left: 10px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        
+        .input-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid #f9f9f9; }
+        label { width: 55%; font-size: 0.9em; }
+        .input-wrapper { width: 40%; display: flex; align-items: center; gap: 5px; }
+        input, select { width: 100%; padding: 6px; border-radius: 4px; text-align: right; }
+        .unit-label { font-size: 0.8em; color: #7f8c8d; width: 30px; }
+        .arm-label { font-size: 0.75em; color: #95a5a6; margin-right: 5px; font-style: italic; }
+        
+        .dual-input-wrapper { display: flex; width: 100%; gap: 5px; }
+        .dual-input-wrapper input { width: 50%; text-align: center; }
+
+        .total-row { background-color: #f1f8ff; border-top: 2px solid #3498db; border-bottom: 2px solid #3498db; padding: 10px 5px; margin-top: 15px; margin-bottom: 15px; font-weight: bold; color: #2c3e50; }
+        .total-wrapper { width: 40%; display: flex; flex-direction: column; align-items: flex-end; }
+        .total-row input { background-color: transparent !important; border: none; font-size: 1.2em; font-weight: bold; color: #2980b9; padding: 0; margin: 0; }
+        .max-limit-text { font-size: 0.75em; color: #7f8c8d; font-weight: normal; margin-top: 2px; }
+
+        .status-box { padding: 10px; border-radius: 6px; text-align: center; font-weight: bold; margin-top: 15px; font-size: 0.9em; }
+        .safe { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .unsafe { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .data-table { width: 100%; font-size: 0.85em; border-collapse: collapse; margin-top: 15px; }
+        .data-table th, .data-table td { border-bottom: 1px solid #eee; padding: 6px; text-align: right; }
+        .data-table td:first-child { text-align: left; font-weight: 600; }
+
+        canvas { width: 100%; height: 300px; border: 1px solid #eee; background: #fafafa; margin-top: 10px; }
+
+        .perf-results { background: #e8f6f3; border-radius: 8px; padding: 15px; margin-top: 15px; border-left: 5px solid #1abc9c; }
+        .perf-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.95em; }
+        .val-big { font-weight: bold; font-size: 1.1em; color: #2c3e50; }
+
+        .footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; color: #95a5a6; font-size: 0.85em; }
+        .env-info-box { background-color: #eaf2f8; padding: 12px; border-radius: 6px; margin-top: 15px; font-size: 0.9em; border: 1px solid #d6eaf8; color: #2c3e50; }
+        .env-row { display: flex; justify-content: space-between; margin-bottom: 4px; border-bottom: 1px dashed #dae1e7; padding-bottom: 2px; }
+        .env-label { color: #7f8c8d; }
+        .env-val { font-weight: bold; color: #2980b9; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>PA28RT-201T Turbo Arrow IV</h1>
+    <div class="subtitle">W&B + Performance Planner</div>
+
+    <div class="weather-box">
+        <div class="weather-input">
+            <label>Airport (ICAO):</label>
+            <input type="text" id="icaoCode" placeholder="e.g. LIPO" maxlength="4" oninput="this.value = this.value.toUpperCase(); checkManualSave();">
+        </div>
+        <div class="weather-input" style="flex: 0 0 160px;">
+            <label>Select Runway:</label>
+            <select id="runwaySelector" onchange="applyRunwaySelection(); checkManualSave();">
+                <option value="">-- Waiting Data --</option>
+            </select>
+        </div>
+        <input type="hidden" id="runwayQfu">
+
+        <div class="btn-group">
+            <button class="fetch-btn" onclick="fetchGlobalData()">🔍 Fetch Data</button>
+            <button id="btnSave" class="save-btn" onclick="saveToDB()" disabled>💾 Save to DB</button>
+            <button class="reset-btn" onclick="resetAll()">❌ Reset</button>
+        </div>
+        
+        <div id="aptName" class="apt-name-display"></div>
+        <div class="metar-raw" id="metarRaw">Enter ICAO to fetch Elevation, Runways and METAR.</div>
+        <div id="dbStatus" class="db-status">Loading DB...</div>
+    </div>
+
+    <div class="unit-toggle">
+        <button class="unit-btn" id="btnLbs" onclick="setUnit('lbs')">LBS (Imperial)</button>
+        <button class="unit-btn active" id="btnKg" onclick="setUnit('kg')">KG (Metric)</button>
+    </div>
+
+    <div class="main-grid">
+        
+        <div>
+            <div class="card">
+                <div class="card-header">1. Weight & Balance</div>
+                <div class="input-row">
+                    <label>Basic Empty Weight (BEW):</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm <input type="number" id="bewArm" value="88.65" step="0.01" style="width:50px; padding:2px; font-size:0.9em; text-align:center;"></span>
+                        <input type="number" id="bew" value="860" oninput="updateAll()">
+                        <span class="unit-label" id="u_bew">kg</span>
+                    </div>
+                </div>
+                <hr style="border:0; border-top:1px dashed #eee; margin:10px 0;">
+                <div class="input-row">
+                    <label>Pilot (Front L):</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 80.5</span>
+                        <input type="number" id="pilot" value="75" oninput="updateAll()">
+                        <span class="unit-label" id="u_pilot">kg</span>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Pax Front R:</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 80.5</span>
+                        <input type="number" id="paxFrontR" value="0" oninput="updateAll()">
+                        <span class="unit-label" id="u_fr">kg</span>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Pax Rear L:</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 118.1</span>
+                        <input type="number" id="paxRearL" value="0" oninput="updateAll()">
+                        <span class="unit-label" id="u_rl">kg</span>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Pax Rear R:</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 118.1</span>
+                        <input type="number" id="paxRearR" value="0" oninput="updateAll()">
+                        <span class="unit-label" id="u_rr">kg</span>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Baggage (Max 200lb):</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 142.8</span>
+                        <input type="number" id="baggage" value="0" oninput="updateAll()">
+                        <span class="unit-label" id="u_bag">kg</span>
+                    </div>
+                </div>
+                <div class="input-row" style="background:#fcfcfc;">
+                    <label style="color:#2980b9;">Fuel (Total):</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <span class="arm-label">Arm 95.0</span>
+                        <input type="number" id="fuelGal" value="72" max="72" oninput="updateAll()">
+                        <span class="unit-label">Gal</span>
+                    </div>
+                </div>
+                <div class="input-row" style="background:#fffcf5;">
+                    <label style="color:#2980b9; font-style:italic;">- Taxi Fuel (Gal):</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <input type="number" id="taxiGal" value="1" step="0.5" oninput="updateAll()" style="color:#2980b9; font-weight:bold;">
+                        <span style="color:#2980b9; font-size:0.85em; margin-left:5px; white-space:nowrap;" id="taxiFuelDisplay">-2.7 kg</span>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Trip Fuel:</label>
+                    <div class="input-wrapper" style="width:50%;">
+                        <input type="number" id="fuelBurn" value="15" oninput="updateAll()">
+                        <span class="unit-label">Gal</span>
+                    </div>
+                </div>
+                <div class="total-row input-row">
+                    <label>TAKEOFF WEIGHT (TOW):</label>
+                    <div class="total-wrapper">
+                        <input type="text" id="displayTOW" readonly>
+                        <span class="max-limit-text" id="limitTOW">Max: 1315 kg</span>
+                    </div>
+                </div>
+                <div class="total-row input-row" style="margin-top: -10px; border-top: none;">
+                    <label>LANDING WEIGHT (LW):</label>
+                    <div class="total-wrapper">
+                        <input type="text" id="displayLW" readonly>
+                        <span class="max-limit-text" id="limitLW">Max: 1315 kg</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">W&B Results</div>
+                <div id="wbStatus" class="status-box safe">CALCULATING...</div>
+                <table class="data-table">
+                    <thead><tr><th>Phase</th><th>Weight</th><th>CG (in)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Takeoff (TO)</td><td id="resToW">---</td><td id="resToCG">---</td></tr>
+                        <tr><td>Landing (Ldg)</td><td id="resLdgW">---</td><td id="resLdgCG">---</td></tr>
+                        <tr><td>Zero Fuel</td><td id="resZfwW">---</td><td id="resZfwCG">---</td></tr>
+                    </tbody>
+                </table>
+                <canvas id="cgChart"></canvas>
+            </div>
+        </div>
+
+        <div>
+            <div class="card" style="border-left-color: #27ae60;">
+                <div class="card-header" style="border-left-color: #27ae60;">2. Performance (POH Interpolated)</div>
+                <div class="input-row">
+                    <label>Takeoff Weight (from W&B):</label>
+                    <div class="input-wrapper"><input type="text" id="perfWeight" class="derived-value" readonly></div>
+                </div>
+                <div class="input-row">
+                    <label>Runway Elevation (ft):</label>
+                    <div class="input-wrapper"><input type="number" id="elevation" value="0" oninput="markAsFilled('elevation'); updateAll(); checkManualSave();"></div>
+                </div>
+                <div class="input-row">
+                    <label>Altimeter (QNH):</label>
+                    <div class="input-wrapper" style="width:40%;">
+                        <div class="dual-input-wrapper">
+                            <input type="number" id="qnh" placeholder="hPa" oninput="syncQNH('hpa'); markAsFilled('qnh'); updateAll()">
+                            <input type="number" id="inhg" placeholder="inHg" step="0.01" oninput="syncQNH('inhg'); markAsFilled('inhg'); updateAll()">
+                        </div>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Temp. OAT (°C):</label>
+                    <div class="input-wrapper"><input type="number" id="temp" value="15" oninput="markAsFilled('temp'); updateAll()"></div>
+                </div>
+                <div class="input-row">
+                    <label>Wind Comp. (Kts):<br><span class="small-note">(+ Head / - Tail)</span></label>
+                    <div class="input-wrapper"><input type="number" id="wind" value="0" oninput="markAsFilled('wind'); updateAll()"></div>
+                </div>
+                <div class="input-row">
+                    <label>Surface:</label>
+                    <div class="input-wrapper" style="width:40%;">
+                        <select id="runwaySurface" onchange="updateAll()">
+                            <option value="paved">Paved</option>
+                            <option value="grass">Grass</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Takeoff Flaps:</label>
+                    <div class="input-wrapper" style="width:40%;">
+                        <select id="flaps" onchange="updateAll()">
+                            <option value="0">0° (Normal)</option>
+                            <option value="10">10° (Takeoff)</option>
+                            <option value="25">25° (Short Field)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Safety Factor:</label>
+                    <div class="input-wrapper" style="width:40%;">
+                        <select id="safety" onchange="updateAll()">
+                            <option value="1.0" selected>1.0 (POH)</option>
+                            <option value="1.3">1.3 (Rec.)</option>
+                            <option value="1.5">1.5 (Student)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="envInfo" class="env-info-box">
+                    <div class="env-row"><span class="env-label">Pressure Alt:</span><span class="env-val" id="dispPA">---</span></div>
+                    <div class="env-row"><span class="env-label">Density Alt:</span><span class="env-val" id="dispDA">---</span></div>
+                    <div class="env-row"><span class="env-label">ISA Dev:</span><span class="env-val" id="dispISA">---</span></div>
+                    <hr style="border:0; border-top:1px dashed #cbd5e0; margin:5px 0;">
+                    <div class="env-row"><span class="env-label">Dew Point:</span><span class="env-val" id="dispDP">---</span></div>
+                    <div class="env-row"><span class="env-label">Humidity / RH:</span><span class="env-val" id="dispRH">---</span></div>
+                </div>
+            </div>
+
+            <div class="perf-results">
+                <h3>🛫 Takeoff</h3>
+                <div class="perf-row"><span>Ground Roll:</span><span class="val-big" id="toRoll">---</span></div>
+                <div class="perf-row"><span>50ft Distance:</span><span class="val-big" id="toDist">---</span></div>
+                <hr style="border:0; border-top:1px solid #1abc9c; opacity:0.3; margin:15px 0;">
+                <h3>🛬 Landing</h3>
+                <div class="perf-row"><span>Ground Roll:</span><span class="val-big" id="ldgRoll">---</span></div>
+                <div class="perf-row"><span>50ft Distance:</span><span class="val-big" id="ldgDist">---</span></div>
+                <span class="small-note">*Flaps 40, Power Off, Max Braking.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        PA28RT-201T POH Reference (VB-940) <br>
+        METAR Data: VATSIM | Airport Data: Internal DB + Local Learning<br>
+        stefano bisignano @2026 | <b>v31.0 (Final)</b>
+    </div>
+</div>
+
+<script>
+    // --- POH DATA TABLES (Turbo Arrow IV) ---
+    // [Density Altitude, Ground Roll at Max Gross]
+    const TO_ROLL_25_DATA = [
+        [0, 770], [2000, 930], [4000, 1120], [6000, 1360], [8000, 1650], [10000, 2050], [12000, 2550]
+    ];
+    const TO_DIST_25_DATA = [
+        [0, 1600], [2000, 1950], [4000, 2400], [6000, 2900], [8000, 3550], [10000, 4400], [12000, 5600]
+    ];
+    
+    const TO_ROLL_0_DATA = [
+        [0, 1060], [2000, 1280], [4000, 1550], [6000, 1900], [8000, 2350], [10000, 2900], [12000, 3600]
+    ];
+    const TO_DIST_0_DATA = [
+        [0, 1750], [2000, 2150], [4000, 2650], [6000, 3250], [8000, 4000], [10000, 5000], [12000, 6300]
+    ];
+
+    const LDG_ROLL_DATA = [
+        [0, 620], [2000, 660], [4000, 710], [6000, 770], [8000, 830], [10000, 900]
+    ];
+    const LDG_DIST_DATA = [
+        [0, 1520], [2000, 1620], [4000, 1730], [6000, 1850], [8000, 1980], [10000, 2120]
+    ];
+
+    // --- INTERPOLATION ENGINE ---
+    function interpolate(value, table) {
+        if (value <= table[0][0]) return table[0][1];
+        if (value >= table[table.length-1][0]) return table[table.length-1][1];
+
+        for (let i = 0; i < table.length - 1; i++) {
+            let x1 = table[i][0];
+            let y1 = table[i][1];
+            let x2 = table[i+1][0];
+            let y2 = table[i+1][1];
+
+            if (value >= x1 && value <= x2) {
+                return y1 + (value - x1) * (y2 - y1) / (x2 - x1);
+            }
+        }
+        return table[0][1];
+    }
+
+    // --- DB & STORAGE ---
+    let MEMORY_DB = {};
+    let tempAirportData = null; 
+
+    function loadMemory() {
+        const saved = localStorage.getItem('turboArrowAirports');
+        if (saved) {
+            try {
+                MEMORY_DB = JSON.parse(saved);
+                updateDBStatus();
+            } catch(e) { console.error(e); }
+        }
+    }
+
+    function updateDBStatus() {
+        const count = Object.keys(MEMORY_DB).length;
+        document.getElementById('dbStatus').innerText = `Saved Airports in Memory: ${count}`;
+    }
+
+    function checkManualSave() {
+        const icao = document.getElementById('icaoCode').value.toUpperCase();
+        const elev = document.getElementById('elevation').value;
+        const rwy = document.getElementById('runwaySelector').value;
+        const saveBtn = document.getElementById('btnSave');
+
+        if(icao.length >= 3 && elev !== "") {
+            let rwyArray = [];
+            if(rwy && rwy !== "ADD_NEW" && !isNaN(parseInt(rwy))) {
+                let r1 = parseInt(rwy);
+                let r2 = r1 >= 19 ? r1 - 18 : r1 + 18;
+                let s1 = r1.toString().padStart(2, '0');
+                let s2 = r2.toString().padStart(2, '0');
+                rwyArray = [s1, s2].sort();
+            }
+
+            if(rwyArray.length === 0 && tempAirportData && tempAirportData.icao === icao) {
+                rwyArray = tempAirportData.data.runways;
+            }
+
+            tempAirportData = {
+                icao: icao,
+                data: { 
+                    name: MEMORY_DB[icao] ? MEMORY_DB[icao].name : `Manual Entry (${icao})`, 
+                    elev: Math.round(parseFloat(elev)), 
+                    runways: rwyArray 
+                }
+            };
+            saveBtn.disabled = false;
+            saveBtn.classList.add('active');
+        } else {
+            if(!tempAirportData) { 
+                saveBtn.disabled = true;
+                saveBtn.classList.remove('active');
+            }
+        }
+    }
+
+    function saveToDB() {
+        checkManualSave();
+        if (!tempAirportData || !tempAirportData.icao) return;
+        
+        const icao = tempAirportData.icao;
+        const newData = tempAirportData.data;
+
+        if (MEMORY_DB[icao]) {
+            let existingRunways = MEMORY_DB[icao].runways || [];
+            let newRunways = newData.runways || [];
+            let merged = [...existingRunways, ...newRunways];
+            let unique = [...new Set(merged)].sort();
+            
+            MEMORY_DB[icao] = {
+                name: newData.name, 
+                elev: newData.elev, 
+                runways: unique     
+            };
+            alert(`Airport ${icao} updated! Runways: ${unique.join('/')}`);
+        } else {
+            MEMORY_DB[icao] = newData;
+            alert(`Airport ${icao} saved to local database!`);
+        }
+
+        localStorage.setItem('turboArrowAirports', JSON.stringify(MEMORY_DB));
+        
+        document.getElementById('btnSave').innerText = "✅ Saved!";
+        document.getElementById('btnSave').disabled = true;
+        document.getElementById('btnSave').classList.remove('active');
+        updateDBStatus();
+    }
+
+    function handleNewRunway() {
+        const rwy = prompt("Enter Runway Number (e.g., 09):");
+        if (rwy) {
+            const num = parseInt(rwy);
+            if (!isNaN(num) && num > 0 && num <= 36) {
+                const r1 = num;
+                const r2 = r1 >= 19 ? r1 - 18 : r1 + 18;
+                const s1 = r1.toString().padStart(2, '0');
+                const s2 = r2.toString().padStart(2, '0');
+                
+                const icao = document.getElementById('icaoCode').value.toUpperCase();
+                let airportData = MEMORY_DB[icao];
+                
+                if (!airportData && AIRPORT_DB[icao]) {
+                    airportData = JSON.parse(JSON.stringify(AIRPORT_DB[icao]));
+                }
+                
+                if (!airportData) {
+                    const elev = document.getElementById('elevation').value || 0;
+                    airportData = {
+                        name: `Manual (${icao})`,
+                        elev: parseInt(elev),
+                        runways: []
+                    };
+                }
+
+                const currentRw = airportData.runways || [];
+                if (!currentRw.includes(s1)) currentRw.push(s1);
+                if (!currentRw.includes(s2)) currentRw.push(s2);
+                airportData.runways = currentRw.sort();
+
+                MEMORY_DB[icao] = airportData;
+                localStorage.setItem('turboArrowAirports', JSON.stringify(MEMORY_DB));
+                
+                populateRunwayDropdown(airportData.runways);
+                document.getElementById('runwaySelector').value = s1;
+                applyRunwaySelection(); 
+                updateDBStatus();
+            } else {
+                alert("Invalid Runway Number. Enter 01-36.");
+                populateRunwayDropdown(MEMORY_DB[document.getElementById('icaoCode').value.toUpperCase()]?.runways || []);
+            }
+        } else {
+             const icao = document.getElementById('icaoCode').value.toUpperCase();
+             populateRunwayDropdown(MEMORY_DB[icao]?.runways || AIRPORT_DB[icao]?.runways || []);
+        }
+    }
+
+    // Hardcoded Fallback
+    const AIRPORT_DB = {
+        "LIPO": { name: "Brescia Montichiari", elev: 357, runways: ["14","32"] },
+        "LIPL": { name: "Ghedi", elev: 337, runways: ["14","32"] },
+        "LIME": { name: "Bergamo Orio", elev: 782, runways: ["10","28"] },
+        "LIML": { name: "Milano Linate", elev: 353, runways: ["18","36"] },
+        "LIMC": { name: "Milano Malpensa", elev: 768, runways: ["17","35"] },
+        "LIPX": { name: "Verona Villafranca", elev: 239, runways: ["04","22"] },
+        "LIPZ": { name: "Venezia Tessera", elev: 7, runways: ["04","22"] },
+        "LIPH": { name: "Treviso", elev: 59, runways: ["07","25"] },
+        "LIPV": { name: "Venezia Lido", elev: 13, runways: ["05","23"] },
+        "LIDE": { name: "Reggio Emilia", elev: 119, runways: ["11","29"] },
+        "LIPB": { name: "Bolzano", elev: 789, runways: ["01","19"] },
+        "LIPQ": { name: "Trieste", elev: 37, runways: ["09","27"] },
+        "LIRF": { name: "Roma Fiumicino", elev: 14, runways: ["07","25","16","34"] },
+        "LIRA": { name: "Roma Ciampino", elev: 427, runways: ["15","33"] },
+        "LIMF": { name: "Torino Caselle", elev: 989, runways: ["18","36"] },
+        "LIMJ": { name: "Genova", elev: 13, runways: ["10","28"] },
+        "LIRQ": { name: "Firenze", elev: 135, runways: ["05","23"] },
+        "LIRP": { name: "Pisa", elev: 6, runways: ["04","22"] },
+        "LIPE": { name: "Bologna", elev: 123, runways: ["12","30"] },
+        "LIPY": { name: "Ancona", elev: 50, runways: ["04","22"] },
+        "LIBD": { name: "Bari", elev: 177, runways: ["07","25"] },
+        "LICC": { name: "Catania", elev: 39, runways: ["08","26"] },
+        "LICJ": { name: "Palermo", elev: 65, runways: ["07","25"] },
+        "LIEE": { name: "Cagliari", elev: 9, runways: ["14","32"] },
+        "LIPU": { name: "Padova", elev: 44, runways: ["04","22"] },
+        "LIMS": { name: "Piacenza", elev: 450, runways: ["12","30"] },
+        "LIMG": { name: "Albenga", elev: 148, runways: ["09","27"] },
+        "LIKO": { name: "Alba", elev: 590, runways: ["18","36"] },
+        "LIDT": { name: "Trento", elev: 610, runways: ["18","36"] },
+        "LFKC": { name: "Calvi Ste Catherine", elev: 209, runways: ["18","36"] },
+        "LFMN": { name: "Nice Cote d'Azur", elev: 12, runways: ["04","22"] },
+        "LFKJ": { name: "Ajaccio", elev: 19, runways: ["02","20"] },
+        "LOWI": { name: "Innsbruck", elev: 1906, runways: ["08","26"] },
+        "EDDM": { name: "Munich", elev: 1487, runways: ["08","26"] },
+        "LSZA": { name: "Lugano", elev: 915, runways: ["01","19"] },
+        "LSZH": { name: "Zurich", elev: 1416, runways: ["14","32","16","34","10","28"] },
+        "EGLL": { name: "London Heathrow", elev: 83, runways: ["09","27"] },
+        "LFSB": { name: "Basel Mulhouse", elev: 885, runways: ["15","33"] }
+    };
+
+    // --- CONSTANTS ---
+    const ARMS = { front: 80.5, rear: 118.1, fuel: 95.0, baggage: 142.8 };
+    const MAX_RAMP_LBS = 2912;
+    const KG_TO_LBS = 2.20462;
+    const GAL_TO_LBS = 6.00;
+
+    // State
+    let currentUnit = 'kg'; 
+    let currentTakeoffWeightLbs = 2900;
+    let fetchedWindDir = 0;
+    let fetchedWindSpd = 0;
+    let fetchedDewPoint = null;
+
+    const canvas = document.getElementById('cgChart');
+    const ctx = canvas.getContext('2d');
+
+    window.onload = function() {
+        loadMemory();
+        populateRunwayDropdown([]); 
+        resizeCanvas();
+        updateAll();
+    };
+    window.onresize = resizeCanvas;
+
+    function resizeCanvas() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        updateAll();
+    }
+
+    function resetAll() {
+        document.getElementById('icaoCode').value = "";
+        populateRunwayDropdown([]); 
+        document.getElementById('runwayQfu').value = "";
+        document.getElementById('metarRaw').innerText = "Enter ICAO to fetch Elevation, Runways and METAR.";
+        document.getElementById('aptName').innerText = "";
+        document.getElementById('metarRaw').style.color = "#555";
+        
+        document.getElementById('btnSave').innerText = "💾 Save to DB";
+        document.getElementById('btnSave').disabled = true;
+        document.getElementById('btnSave').classList.remove('active');
+        tempAirportData = null;
+
+        document.getElementById('pilot').value = 75;
+        document.getElementById('paxFrontR').value = 0;
+        document.getElementById('paxRearL').value = 0;
+        document.getElementById('paxRearR').value = 0;
+        document.getElementById('baggage').value = 0;
+        
+        document.getElementById('fuelGal').value = 72;
+        document.getElementById('taxiGal').value = 1;
+        document.getElementById('fuelBurn').value = 15;
+
+        const perfInputs = ['elevation', 'qnh', 'inhg', 'temp', 'wind'];
+        perfInputs.forEach(id => {
+            const el = document.getElementById(id);
+            el.value = "";
+            el.classList.remove('valid-data', 'missing-alert');
+        });
+
+        document.getElementById('runwaySurface').value = "paved";
+        document.getElementById('flaps').value = "0";
+        document.getElementById('safety').value = "1.0";
+
+        fetchedWindDir = 0;
+        fetchedWindSpd = 0;
+        fetchedDewPoint = null;
+        updateAll();
+    }
+
+    function syncQNH(source) {
+        const elHpa = document.getElementById('qnh');
+        const elInhg = document.getElementById('inhg');
+        if (source === 'hpa') {
+            let val = parseFloat(elHpa.value);
+            if (!isNaN(val)) elInhg.value = (val * 0.02953).toFixed(2);
+            else elInhg.value = "";
+        } else {
+            let val = parseFloat(elInhg.value);
+            if (!isNaN(val)) elHpa.value = Math.round(val * 33.8639);
+            else elHpa.value = "";
+        }
+        markAsFilled('qnh');
+        markAsFilled('inhg');
+    }
+
+    function markAsValid(id) {
+        const el = document.getElementById(id);
+        if(el) { el.classList.remove('missing-alert'); el.classList.add('valid-data'); }
+    }
+    function markAsMissing(id) {
+        const el = document.getElementById(id);
+        if(el) { el.classList.remove('valid-data'); el.classList.add('missing-alert'); el.readOnly = false; }
+    }
+    function markAsFilled(id) { markAsValid(id); }
+
+    function populateRunwayDropdown(runways) {
+        const select = document.getElementById('runwaySelector');
+        select.innerHTML = '<option value="">-- Select Runway --</option>';
+        if (runways && runways.length > 0) {
+            runways.sort().forEach(rwy => {
+                const opt = document.createElement('option');
+                opt.value = rwy;
+                opt.text = "RWY " + rwy;
+                select.add(opt);
+            });
+        }
+        const addOpt = document.createElement('option');
+        addOpt.value = "ADD_NEW";
+        addOpt.text = "➕ Add Runway...";
+        addOpt.style.fontWeight = "bold";
+        addOpt.style.color = "#27ae60";
+        select.add(addOpt);
+    }
+
+    async function fetchGlobalData() {
+        const icao = document.getElementById('icaoCode').value.toUpperCase().trim();
+        const btn = document.querySelector('.fetch-btn');
+        const rawBox = document.getElementById('metarRaw');
+        const nameBox = document.getElementById('aptName');
+        const elevInput = document.getElementById('elevation');
+        
+        if(icao.length < 3) { alert("Invalid ICAO Code"); return; }
+        
+        btn.innerText = "Please wait...";
+        rawBox.innerText = "Fetching data...";
+        nameBox.innerText = "";
+        
+        const saveBtn = document.getElementById('btnSave');
+        saveBtn.disabled = true;
+        saveBtn.classList.remove('active');
+        saveBtn.innerText = "💾 Save to DB";
+        tempAirportData = null;
+
+        ['elevation', 'qnh', 'inhg', 'temp', 'wind'].forEach(id => {
+            const el = document.getElementById(id);
+            el.classList.remove('valid-data', 'missing-alert');
+            el.value = ""; 
+        });
+        document.getElementById('runwaySelector').value = "";
+        document.getElementById('runwayQfu').value = "";
+
+        let foundLocal = MEMORY_DB[icao] || AIRPORT_DB[icao];
+        let foundOSM = false;
+
+        try {
+            // 1. LOCAL DATA
+            if (foundLocal) {
+                nameBox.innerText = `${foundLocal.name} (${MEMORY_DB[icao] ? "Local" : "Static"})`;
+                nameBox.style.color = "#16a085";
+                elevInput.value = foundLocal.elev;
+                markAsValid('elevation');
+                populateRunwayDropdown(foundLocal.runways || []);
+            }
+
+            // 2. METAR
+            const metarPromise = fetch(`https://metar.vatsim.net/metar.php?id=${icao}`).then(r => r.text());
+            
+            // 3. OSM SEARCH
+            let osmPromise = Promise.resolve(null);
+            if (!foundLocal) {
+                const query = `[out:json][timeout:10];nwr["icao"="${icao}"];out center;(._;>;);out body;`;
+                const url = "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
+                osmPromise = fetch(url).then(r => r.json()).catch(e => null);
+            }
+
+            const [osmData, metarText] = await Promise.all([osmPromise, metarPromise]);
+
+            // --- PROCESS OSM ---
+            if (!foundLocal && osmData && osmData.elements && osmData.elements.length > 0) {
+                const airportEl = osmData.elements.find(e => e.tags && e.tags.icao === icao);
+                
+                if (airportEl) {
+                    let name = airportEl.tags.name || 'Airport Found';
+                    nameBox.innerText = `${name} (Online)`;
+                    nameBox.style.color = "#16a085";
+                    
+                    let elev = null;
+                    if (airportEl.tags.ele) {
+                        elev = Math.round(parseFloat(airportEl.tags.ele) * 3.28084);
+                        elevInput.value = elev;
+                        markAsValid('elevation');
+                    } else markAsMissing('elevation');
+
+                    let runwaysFound = new Set();
+                    osmData.elements.forEach(el => {
+                        if (el.tags && el.tags.aeroway === 'runway' && el.tags.ref) {
+                            el.tags.ref.split(/[\/-]/).forEach(r => {
+                                let num = r.replace(/\D/g, '').padStart(2,'0');
+                                if(num && !isNaN(parseInt(num)) && parseInt(num) <= 36) runwaysFound.add(num);
+                            });
+                        }
+                    });
+                    
+                    const rwyArray = Array.from(runwaysFound);
+                    populateRunwayDropdown(rwyArray);
+
+                    // PREPARE FOR SAVE
+                    if (elev !== null) {
+                        tempAirportData = {
+                            icao: icao,
+                            data: { name: name, elev: elev, runways: rwyArray }
+                        };
+                        saveBtn.disabled = false;
+                        saveBtn.classList.add('active');
+                    }
+                }
+            }
+
+            // --- PROCESS METAR ---
+            if (metarText && metarText.trim().length > 5) {
+                rawBox.innerText = metarText;
+                rawBox.style.color = "#333";
+                parseMetar(metarText); 
+            } else {
+                rawBox.innerText = "METAR not available.";
+                rawBox.style.color = "#c0392b";
+                fetchedWindSpd = null; fetchedWindDir = null;
+                markAsMissing('qnh'); markAsMissing('inhg'); markAsMissing('temp'); markAsMissing('wind');
+            }
+
+            if (!foundLocal && !tempAirportData) {
+                nameBox.innerText = "Airport not found. Enter rwy and elevation data manually.";
+                markAsMissing('elevation');
+                populateRunwayDropdown([]);
+            }
+
+            if (document.getElementById('runwaySelector').value === "") markAsMissing('wind');
+
+        } catch (e) {
+            console.error(e);
+            rawBox.innerText = "Connection Error.";
+        } finally {
+            btn.innerText = "Fetch Data";
+            updateAll();
+        }
+    }
+
+    function applyRunwaySelection() {
+        const sel = document.getElementById('runwaySelector');
+        const qfuInput = document.getElementById('runwayQfu');
+        const val = sel.value; 
+        
+        if (val === "ADD_NEW") {
+            handleNewRunway();
+            return;
+        }
+
+        if (val) {
+            const num = parseInt(val.replace(/\D/g, ''));
+            if (!isNaN(num)) {
+                qfuInput.value = num * 10; 
+                recalcWindComp();
+            }
+        } else {
+            qfuInput.value = "";
+            markAsMissing('wind');
+        }
+    }
+
+    function parseMetar(metar) {
+        let tm = metar.match(/(M?\d{2})\/(M?\d{2})/);
+        if(tm) {
+            document.getElementById('temp').value = parseInt(tm[1].replace('M', '-'));
+            markAsValid('temp');
+            let d = tm[2].replace('M', '-');
+            fetchedDewPoint = parseInt(d);
+        } else markAsMissing('temp');
+
+        const qnhMatch = metar.match(/Q(\d{4})/);
+        if(qnhMatch) {
+            document.getElementById('qnh').value = parseInt(qnhMatch[1]);
+            markAsValid('qnh');
+            syncQNH('hpa'); 
+        } else {
+            const altMatch = metar.match(/A(\d{4})/);
+            if(altMatch) {
+                const inhgVal = parseInt(altMatch[1]) / 100;
+                document.getElementById('inhg').value = inhgVal.toFixed(2);
+                markAsValid('inhg');
+                syncQNH('inhg');
+            } else {
+                markAsMissing('qnh'); markAsMissing('inhg');
+            }
+        }
+
+        const wm = metar.match(/(\d{3}|VRB)(\d{2,3})(G\d{2,3})?KT/);
+        if(wm) {
+            fetchedWindSpd = parseInt(wm[2]);
+            fetchedWindDir = wm[1] === "VRB" ? -1 : parseInt(wm[1]);
+            recalcWindComp();
+        } else {
+            fetchedWindSpd = null; markAsMissing('wind');
+        }
+    }
+
+    function recalcWindComp() {
+        const qfuInput = document.getElementById('runwayQfu');
+        const windInput = document.getElementById('wind');
+        let qfuVal = parseInt(qfuInput.value);
+        if(!isNaN(qfuVal) && fetchedWindSpd !== null && fetchedWindDir !== null && fetchedWindDir !== -1) {
+            let diff = fetchedWindDir - qfuVal;
+            let rad = diff * (Math.PI / 180);
+            let headwind = Math.round(fetchedWindSpd * Math.cos(rad));
+            windInput.value = headwind;
+            markAsValid('wind');
+            updateAll();
+        } else {
+            markAsMissing('wind');
+        }
+    }
+
+    function setUnit(unit) {
+        if(unit === currentUnit) return;
+        const inputs = ['bew', 'pilot', 'paxFrontR', 'paxRearL', 'paxRearR', 'baggage'];
+        const factor = unit === 'kg' ? (1/KG_TO_LBS) : KG_TO_LBS;
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            const val = parseFloat(el.value);
+            if(!isNaN(val)) el.value = Math.round(val * factor * 10) / 10; 
+        });
+        const labels = document.querySelectorAll('.unit-label');
+        labels.forEach(l => { if(l.innerText === 'lbs' || l.innerText === 'kg') l.innerText = unit; });
+
+        const taxiGal = parseFloat(document.getElementById('taxiGal').value) || 0;
+        const taxiWeight = taxiGal * GAL_TO_LBS;
+        const taxiVal = (unit === 'kg') ? Math.round(taxiWeight / KG_TO_LBS * 10)/10 : taxiWeight;
+        document.getElementById('taxiFuelDisplay').innerText = "-" + taxiVal + " " + unit;
+
+        document.getElementById('limitTOW').innerText = (unit === 'kg') ? "Max: 1315 kg" : "Max: 2900 lbs";
+        document.getElementById('limitLW').innerText = (unit === 'kg') ? "Max: 1315 kg" : "Max: 2900 lbs";
+        document.getElementById('btnLbs').classList.toggle('active', unit === 'lbs');
+        document.getElementById('btnKg').classList.toggle('active', unit === 'kg');
+        currentUnit = unit;
+        updateAll();
+    }
+
+    function updateAll() { calculateWB(); calculatePerformance(); }
+
+    function calculateWB() {
+        const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        let bew = getVal('bew');
+        const armBew = getVal('bewArm');
+        let pilot = getVal('pilot');
+        let paxFrontR = getVal('paxFrontR');
+        let paxRearL = getVal('paxRearL');
+        let paxRearR = getVal('paxRearR');
+        let bag = getVal('baggage');
+        const fuelGal = getVal('fuelGal');
+        const fuelBurnGal = getVal('fuelBurn');
+        const taxiGal = getVal('taxiGal');
+
+        if (currentUnit === 'kg') {
+            bew *= KG_TO_LBS; pilot *= KG_TO_LBS; paxFrontR *= KG_TO_LBS;
+            paxRearL *= KG_TO_LBS; paxRearR *= KG_TO_LBS; bag *= KG_TO_LBS;
+        }
+
+        const totalFront = pilot + paxFrontR;
+        const totalRear = paxRearL + paxRearR;
+        const fuelWeightTO = fuelGal * GAL_TO_LBS;
+        const fuelWeightBurn = fuelBurnGal * GAL_TO_LBS;
+        const taxiWeightLbs = taxiGal * GAL_TO_LBS;
+        
+        const taxiDisplayVal = (currentUnit === 'kg') ? (taxiWeightLbs / KG_TO_LBS).toFixed(1) : taxiWeightLbs.toFixed(1);
+        document.getElementById('taxiFuelDisplay').innerText = "-" + taxiDisplayVal + " " + currentUnit;
+
+        const wRamp = bew + totalFront + totalRear + bag + fuelWeightTO;
+        const mRamp = (bew * armBew) + (totalFront * ARMS.front) + (totalRear * ARMS.rear) + (bag * ARMS.baggage) + (fuelWeightTO * ARMS.fuel);
+        const wTO = wRamp - taxiWeightLbs; 
+        const mTO = mRamp - (taxiWeightLbs * ARMS.fuel);
+        const cgTO = wTO > 0 ? mTO / wTO : 0;
+        const wLdg = wTO - fuelWeightBurn;
+        const mLdg = mTO - (fuelWeightBurn * ARMS.fuel);
+        const cgLdg = wLdg > 0 ? mLdg / wLdg : 0;
+        const wZfw = bew + totalFront + totalRear + bag;
+        const mZfw = (bew * armBew) + (totalFront * ARMS.front) + (totalRear * ARMS.rear) + (bag * ARMS.baggage);
+        const cgZfw = wZfw > 0 ? mZfw / wZfw : 0;
+
+        currentTakeoffWeightLbs = wTO;
+        const fmtW = (lbs) => {
+            if(currentUnit === 'kg') return Math.round(lbs / KG_TO_LBS) + " kg";
+            return Math.round(lbs) + " lbs";
+        };
+
+        document.getElementById('resToW').innerText = fmtW(wTO);
+        document.getElementById('resToCG').innerText = cgTO.toFixed(2);
+        document.getElementById('resLdgW').innerText = fmtW(wLdg);
+        document.getElementById('resLdgCG').innerText = cgLdg.toFixed(2);
+        document.getElementById('resZfwW').innerText = fmtW(wZfw);
+        document.getElementById('resZfwCG').innerText = cgZfw.toFixed(2);
+        document.getElementById('displayTOW').value = fmtW(wTO);
+        document.getElementById('displayLW').value = fmtW(wLdg);
+        document.getElementById('perfWeight').value = fmtW(wTO);
+
+        const safeTO = checkEnvelope(wTO, cgTO);
+        const safeLdg = checkEnvelope(wLdg, cgLdg);
+        const statusBox = document.getElementById('wbStatus');
+        if(wTO > MAX_RAMP_LBS) { statusBox.className = "status-box unsafe"; statusBox.innerText = "OVERWEIGHT (RAMP)!"; }
+        else if (!safeTO || !safeLdg) { statusBox.className = "status-box unsafe"; statusBox.innerText = "C.G. OUT OF LIMITS!"; }
+        else { statusBox.className = "status-box safe"; statusBox.innerText = "W&B SAFE"; }
+
+        drawChart(cgTO, wTO, cgLdg, wLdg, cgZfw, wZfw);
+    }
+
+    function checkEnvelope(weight, cg) {
+        if (weight > 2900) return false;
+        if (cg > 93.0) return false;
+        let minCG;
+        if (weight <= 2400) minCG = 85.0;
+        else minCG = 85.0 + (weight - 2400) * 0.008; 
+        return cg >= minCG;
+    }
+
+    function drawChart(cgTO, wTO, cgLdg, wLdg, cgZfw, wZfw) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const pad = 40;
+        const w = canvas.width - pad * 2;
+        const h = canvas.height - pad * 2;
+        const minCG = 80, maxCG = 95;
+        const minW = 1500, maxW = 3000;
+        const getX = (cg) => pad + ((cg - minCG) / (maxCG - minCG)) * w;
+        const getY = (lbs) => canvas.height - pad - ((lbs - minW) / (maxW - minW)) * h;
+
+        ctx.strokeStyle = "#eee"; ctx.lineWidth = 1; ctx.beginPath();
+        for(let i=minCG; i<=maxCG; i++) { ctx.moveTo(getX(i), pad); ctx.lineTo(getX(i), canvas.height - pad); ctx.fillStyle = "#999"; ctx.fillText(i, getX(i)-5, canvas.height - pad + 15); }
+        for(let i=minW; i<=maxW; i+=250) { ctx.moveTo(pad, getY(i)); ctx.lineTo(canvas.width-pad, getY(i)); ctx.fillText(i, 5, getY(i)+3); }
+        ctx.stroke();
+
+        ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(getX(85.0), getY(1600)); 
+        ctx.lineTo(getX(85.0), getY(2400)); 
+        ctx.lineTo(getX(89.0), getY(2900));
+        ctx.lineTo(getX(93.0), getY(2900)); 
+        ctx.lineTo(getX(93.0), getY(1600)); 
+        ctx.closePath();
+        ctx.stroke(); ctx.fillStyle = "rgba(52, 152, 219, 0.1)"; ctx.fill();
+
+        function plot(cg, weight, color, label) {
+            const x = getX(cg), y = getY(weight);
+            ctx.beginPath(); ctx.arc(x, y, 5, 0, 2*Math.PI); ctx.fillStyle = color; ctx.fill();
+            ctx.fillStyle = "#333"; ctx.fillText(label, x+8, y);
+        }
+        ctx.beginPath(); ctx.moveTo(getX(cgTO), getY(wTO)); ctx.lineTo(getX(cgLdg), getY(wLdg)); ctx.lineTo(getX(cgZfw), getY(wZfw));
+        ctx.setLineDash([5,5]); ctx.strokeStyle = "#7f8c8d"; ctx.stroke(); ctx.setLineDash([]);
+        plot(cgTO, wTO, "blue", "TO"); plot(cgLdg, wLdg, "green", "Ldg"); plot(cgZfw, wZfw, "orange", "ZFW");
+    }
+
+    // --- INTERPOLATION ENGINE ---
+    function interpolate(value, table) {
+        if (value <= table[0][0]) return table[0][1];
+        if (value >= table[table.length-1][0]) return table[table.length-1][1];
+        for (let i = 0; i < table.length - 1; i++) {
+            let x1 = table[i][0], y1 = table[i][1];
+            let x2 = table[i+1][0], y2 = table[i+1][1];
+            if (value >= x1 && value <= x2) {
+                return y1 + (value - x1) * (y2 - y1) / (x2 - x1);
+            }
+        }
+        return table[0][1];
+    }
+
+    function calculateRH(temp, dew) {
+        if(dew === null || isNaN(dew)) return null;
+        const a = 17.625; const b = 243.04;
+        const alpha = (a * temp) / (b + temp);
+        const beta = (a * dew) / (b + dew);
+        return Math.round(100 * Math.exp(beta - alpha));
+    }
+
+    function calculatePerformance() {
+        const weightLbs = currentTakeoffWeightLbs;
+        const elev = parseFloat(document.getElementById('elevation').value) || 0;
+        const qnh = parseFloat(document.getElementById('qnh').value) || 1013;
+        const temp = parseFloat(document.getElementById('temp').value) || 15;
+        const wind = parseFloat(document.getElementById('wind').value) || 0;
+        const surface = document.getElementById('runwaySurface').value;
+        const flaps = document.getElementById('flaps').value;
+        const safetyFactor = parseFloat(document.getElementById('safety').value);
+
+        const pressAlt = elev + ((1013 - qnh) * 30);
+        const stdTemp = 15 - (2 * (pressAlt / 1000));
+        const isaDev = temp - stdTemp;
+        const densityAlt = pressAlt + (120 * isaDev);
+
+        document.getElementById('dispPA').innerText = Math.round(pressAlt) + " ft";
+        document.getElementById('dispDA').innerText = Math.round(densityAlt) + " ft";
+        const isaTempAtAlt = 15 - (2 * (pressAlt / 1000));
+        const isaDeviation = temp - isaTempAtAlt;
+        const isaSign = isaDeviation >= 0 ? "+" : "";
+        document.getElementById('dispISA').innerText = `${isaSign}${Math.round(isaDeviation)}°C`;
+
+        let dpDisplay = "---";
+        let rhDisplay = "---";
+        if (fetchedDewPoint !== null) {
+            dpDisplay = fetchedDewPoint + "°C";
+            const rh = calculateRH(temp, fetchedDewPoint);
+            if (rh !== null) rhDisplay = rh + "%";
+        }
+        document.getElementById('dispDP').innerText = dpDisplay;
+        document.getElementById('dispRH').innerText = rhDisplay;
+
+        // POH INTERPOLATION
+        let baseRoll, baseDist;
+        if (flaps === "0") {
+            baseRoll = interpolate(densityAlt, TO_ROLL_0_DATA);
+            baseDist = interpolate(densityAlt, TO_DIST_0_DATA);
+        } else if (flaps === "10") {
+            // Approx between 0 and 25
+            baseRoll = (interpolate(densityAlt, TO_ROLL_0_DATA) + interpolate(densityAlt, TO_ROLL_25_DATA)) / 2;
+            baseDist = (interpolate(densityAlt, TO_DIST_0_DATA) + interpolate(densityAlt, TO_DIST_25_DATA)) / 2;
+        } else { // 25
+            baseRoll = interpolate(densityAlt, TO_ROLL_25_DATA);
+            baseDist = interpolate(densityAlt, TO_DIST_25_DATA);
+        }
+
+        // Weight Correction (Exponential Ratio)
+        const wRatio = weightLbs / 2900;
+        const wFactor = Math.pow(wRatio, 2.4);
+        
+        // Wind Correction
+        let windFactor = 1;
+        if (wind > 0) windFactor = 1 - (0.01 * wind); // -1% per 1kt headwind
+        else windFactor = 1 + (0.05 * Math.abs(wind)); // +5% per 1kt tailwind
+
+        let toRoll = baseRoll * wFactor * windFactor;
+        let toDist = baseDist * wFactor * windFactor;
+
+        if (surface === "grass") { toRoll *= 1.15; toDist *= 1.10; }
+        toRoll *= safetyFactor; toDist *= safetyFactor;
+
+        // Landing
+        let ldgRoll = interpolate(densityAlt, LDG_ROLL_DATA);
+        let ldgDist = interpolate(densityAlt, LDG_DIST_DATA);
+        
+        // Landing Weight Factor (Linear approx ok for landing)
+        const ldgWFactor = weightLbs / 2900;
+        
+        ldgRoll = ldgRoll * ldgWFactor * windFactor;
+        ldgDist = ldgDist * ldgWFactor * windFactor;
+
+        if (surface === "grass") { ldgRoll *= 1.20; ldgDist *= 1.15; }
+        ldgRoll *= safetyFactor; ldgDist *= safetyFactor;
+
+        const fmtD = (ft) => `${Math.round(ft)} ft / ${Math.round((ft * 0.3048)/10)*10} m`;
+        document.getElementById('toRoll').innerText = fmtD(toRoll);
+        document.getElementById('toDist').innerText = fmtD(toDist);
+        document.getElementById('ldgRoll').innerText = fmtD(ldgRoll);
+        document.getElementById('ldgDist').innerText = fmtD(ldgDist);
+    }
+</script>
+
+</body>
+</html>
